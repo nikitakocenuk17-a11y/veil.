@@ -1,265 +1,306 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>CrowCall — звонки по юзернейму</title>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>CrowCall</title>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
-  *{box-sizing:border-box;margin:0;padding:0}
+  *{box-sizing:border-box;margin:0;padding:0;font-family:'Inter',system-ui,sans-serif}
   body{
-    font-family:'Inter',system-ui,sans-serif;
-    min-height:100vh;
-    background:linear-gradient(135deg,#0f0c29,#302b63,#24243e);
-    color:#fff;display:flex;align-items:center;justify-content:center;
-    padding:20px;
+    min-height:100vh;color:#fff;
+    background:radial-gradient(circle at 20% 20%,#312e81 0%,transparent 50%),
+               radial-gradient(circle at 80% 80%,#831843 0%,transparent 50%),
+               #0a0a0f;
+    display:flex;align-items:center;justify-content:center;padding:20px;
   }
   .app{
     width:100%;max-width:1100px;
-    background:rgba(255,255,255,0.06);
-    backdrop-filter:blur(20px);
+    background:rgba(255,255,255,0.05);
+    backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
     border:1px solid rgba(255,255,255,0.1);
-    border-radius:24px;padding:30px;
-    box-shadow:0 20px 60px rgba(0,0,0,0.4);
-  }
+    border-radius:28px;padding:32px;
+    box-shadow:0 30px 80px rgba(0,0,0,0.5);}
   h1{
-    font-size:32px;font-weight:700;margin-bottom:6px;
+    font-size:34px;font-weight:800;
     background:linear-gradient(90deg,#a78bfa,#f472b6,#60a5fa);
     -webkit-background-clip:text;background-clip:text;color:transparent;
   }
-  .sub{color:#aaa;margin-bottom:24px;font-size:14px}
-  .panel{
-    display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;
-  }
-  @media(max-width:700px){.panel{grid-template-columns:1fr}}
+  .sub{color:#9ca3af;margin:6px 0 24px;font-size:14px}
+  .panel{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+  @media(max-width:720px){.panel{grid-template-columns:1fr}}
   .card{
     background:rgba(255,255,255,0.04);
     border:1px solid rgba(255,255,255,0.08);
-    border-radius:16px;padding:18px;
-  }
-  .label{font-size:12px;color:#bbb;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+    border-radius:18px;padding:18px;}
+  .label{font-size:11px;color:#9ca3af;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px}
   .myid{
-    font-size:42px;font-weight:800;letter-spacing:8px;
-    color:#a78bfa;text-align:center;font-family:'Courier New',monospace;
-    user-select:all;cursor:copy;
+    font-size:46px;font-weight:800;letter-spacing:10px;text-align:center;
+    color:#a78bfa;font-family:'JetBrains Mono','Courier New',monospace;
+    user-select:all;cursor:copy;text-shadow:0 0 30px rgba(167,139,250,0.4);
   }
+  .hint{font-size:11px;color:#6b7280;text-align:center;margin-top:6px}
   input{
-    width:100%;background:rgba(0,0,0,0.3);
-    border:1px solid rgba(255,255,255,0.15);
-    color:#fff;padding:14px 16px;border-radius:12px;
-    font-size:18px;letter-spacing:4px;text-align:center;
-    font-family:'Courier New',monospace;
-    outline:none;transition:.2s;
-  }
-  input:focus{border-color:#a78bfa;background:rgba(0,0,0,0.5)}
-  .btn{
-    width:100%;margin-top:10px;padding:14px;
-    border:none;border-radius:12px;font-weight:600;font-size:15px;
-    cursor:pointer;transition:.2s;color:#fff;
-  }
-  .btn-call{background:linear-gradient(90deg,#10b981,#059669)}
-  .btn-call:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(16,185,129,.4)}
-  .btn-end{background:linear-gradient(90deg,#ef4444,#b91c1c)}
-  .btn-end:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(239,68,68,.4)}
-  .videos{
-    display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;
-  }
-  @media(max-width:700px){.videos{grid-template-columns:1fr}}
-  .video-wrap{
-    position:relative;background:#000;border-radius:16px;
-    overflow:hidden;aspect-ratio:16/9;
-    border:1px solid rgba(255,255,255,0.1);
-  }
-  video{width:100%;height:100%;object-fit:cover;background:#000}
-  .video-tag{
-    position:absolute;bottom:10px;left:10px;
-    background:rgba(0,0,0,0.6);padding:4px 10px;border-radius:8px;
-    font-size:12px;
-  }
-  .controls{
-    display:flex;gap:10px;flex-wrap:wrap;justify-content:center;
-  }
-  .ctrl{
-    width:54px;height:54px;border-radius:50%;border:none;
-    background:rgba(255,255,255,0.1);color:#fff;cursor:pointer;
-    font-size:22px;display:flex;align-items:center;justify-content:center;
+    width:100%;background:rgba(0,0,0,0.4);
+    border:1px solid rgba(255,255,255,0.15);color:#fff;
+    padding:14px;border-radius:12px;font-size:22px;letter-spacing:6px;
+    text-align:center;font-family:'JetBrains Mono',monospace;outline:none;
     transition:.2s;
   }
-  .ctrl:hover{background:rgba(255,255,255,0.2);transform:scale(1.05)}
-  .ctrl.off{background:#ef4444}
-  .ctrl.on{background:#10b981}
-  .status{
-    text-align:center;padding:10px;margin-top:10px;
-    font-size:13px;color:#aaa;min-height:20px;
+  input:focus{border-color:#a78bfa;box-shadow:0 0 0 4px rgba(167,139,250,0.15)}
+  .btn{
+    width:100%;margin-top:10px;padding:14px;border:none;
+    border-radius:12px;font-weight:600;font-size:15px;cursor:pointer;
+    color:#fff;transition:.2s;letter-spacing:.5px;
   }
-  .status.live{color:#10b981}
-  .status.err{color:#ef4444}
-  .footer{text-align:center;color:#666;font-size:12px;margin-top:14px}
+  .btn-call{background:linear-gradient(90deg,#10b981,#059669)}
+  .btn-call:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(16,185,129,.35)}
+  .btn-call:disabled{opacity:.5;cursor:not-allowed;transform:none}
+  .videos{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
+  @media(max-width:720px){.videos{grid-template-columns:1fr}}
+  .video-wrap{
+    position:relative;background:#000;border-radius:18px;overflow:hidden;
+    aspect-ratio:16/9;border:1px solid rgba(255,255,255,0.08);
+  }
+  video{width:100%;height:100%;object-fit:cover;background:#000}
+  .placeholder{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    color:#4b5563;font-size:13px;letter-spacing:1px;
+  }
+  .video-tag{
+    position:absolute;bottom:10px;left:10px;
+    background:rgba(0,0,0,0.6);padding:5px 10px;border-radius:8px;
+    font-size:12px;backdrop-filter:blur(10px);
+  }
+  .controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .ctrl{
+    width:56px;height:56px;border-radius:50%;border:none;cursor:pointer;
+    background:rgba(255,255,255,0.08);color:#fff;font-size:22px;
+    display:flex;align-items:center;justify-content:center;transition:.2s;
+  }
+  .ctrl:hover{background:rgba(255,255,255,0.18);transform:scale(1.06)}
+  .ctrl.off{background:#ef4444}
+  .ctrl.on{background:#10b981;box-shadow:0 0 20px rgba(16,185,129,.4)}
+  .ctrl.end{background:#ef4444}
+  .status{
+    text-align:center;padding:12px;margin-top:14px;font-size:13px;color:#9ca3af;
+    min-height:22px;border-radius:10px;
+  }
+  .status.live{color:#10b981;background:rgba(16,185,129,.08)}
+  .status.err{color:#f87171;background:rgba(239,68,68,.08)}
+  .pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:#10b981;margin-right:6px;animation:p1.4s infinite}
+  @keyframes p{0%,100%{opacity:1}50%{opacity:.3}}
 </style>
 </head>
 <body>
 <div class="app">
   <h1>🐦 CrowCall</h1>
-  <div class="sub">P2P-звонки и демонстрация экрана по4-значному коду</div>
+  <div class="sub">Мгновенные P2P-звонки по4-значному коду</div>
 
   <div class="panel">
     <div class="card">
       <div class="label">Твой код</div>
-      <div class="myid" id="myId">----</div>
-      <div class="footer" id="myStatus">подключение…</div>
+      <div class="myid" id="myId">····</div>
+      <div class="hint" id="myStatus">подключаемся к сети…</div>
     </div>
     <div class="card">
-      <div class="label">Позвонить по коду</div>
-      <input id="peerId" maxlength="4" placeholder="0000" autocomplete="off"/>
-      <button class="btn btn-call" id="callBtn">📞 Позвонить</button>
+      <div class="label">Подключиться к коду</div>
+      <input id="peerId" maxlength="4" inputmode="numeric" placeholder="0000" autocomplete="off"/>
+      <button class="btn btn-call" id="callBtn" disabled>⚡ Подключиться</button>
     </div>
   </div>
 
   <div class="videos">
     <div class="video-wrap">
       <video id="localVideo" autoplay muted playsinline></video>
+      <div class="placeholder" id="localPh">камера выключена</div>
       <div class="video-tag">Ты</div>
     </div>
     <div class="video-wrap">
       <video id="remoteVideo" autoplay playsinline></video>
+      <div class="placeholder" id="remotePh">ожидание собеседника</div>
       <div class="video-tag">Собеседник</div>
     </div>
   </div>
 
   <div class="controls">
-    <button class="ctrl on" id="micBtn" title="Микрофон">🎤</button>
-    <button class="ctrl on" id="camBtn" title="Камера">📷</button>
+    <button class="ctrl" id="micBtn" title="Микрофон">🔇</button>
+    <button class="ctrl" id="camBtn" title="Камера">📷</button>
     <button class="ctrl" id="screenBtn" title="Демонстрация экрана">🖥️</button>
-    <button class="ctrl off" id="endBtn" title="Завершить">📵</button>
+    <button class="ctrl end" id="endBtn" title="Завершить">📵</button>
   </div>
 
-  <div class="status" id="status">Готов к звонку</div>
+  <div class="status" id="status">Введи код друга и подключайся — соединение мгновенное</div>
 </div>
 
 <script>
-const $ = id => document.getElementById(id);
-const myIdEl=$('myId'), myStatus=$('myStatus'), statusEl=$('status');
-const localVideo=$('localVideo'), remoteVideo=$('remoteVideo');
+const $=id=>document.getElementById(id);
+const myIdEl=$('myId'),myStatus=$('myStatus'),statusEl=$('status');
+const localVideo=$('localVideo'),remoteVideo=$('remoteVideo');
+const localPh=$('localPh'),remotePh=$('remotePh');
 
-let peer, localStream, currentCall, screenStream, camTrack;
+let peer,localStream,currentCall,screenStream,camTrack,audioOn=false,videoOn=false;
 
-function setStatus(t,cls=''){statusEl.textContent=t;statusEl.className='status '+cls}
-function gen4(){return Math.floor(1000+Math.random()*9000).toString()}
+const setStatus=(t,c='')=>{statusEl.innerHTML=t;statusEl.className='status '+c};
+const gen4=()=>Math.floor(1000+Math.random()*9000).toString();
 
-async function getMedia(){
-  try{
-    localStream = await navigator.mediaDevices.getUserMedia({
-      video:{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}},
-      audio:{echoCancellation:true,noiseSuppression:true}
-    });
-    localVideo.srcObject = localStream;
-    camTrack = localStream.getVideoTracks()[0];
-  }catch(e){
-    setStatus('Нет доступа к камере/микрофону: '+e.message,'err');
+async function ensureMedia(want={audio:true,video:false}){
+  if(localStream){
+    if(want.audio && localStream.getAudioTracks().length===0){
+      const a=await navigator.mediaDevices.getUserMedia({audio:true});
+      a.getAudioTracks().forEach(t=>localStream.addTrack(t));
+    }
+    if(want.video && localStream.getVideoTracks().length===0){
+      const v=await navigator.mediaDevices.getUserMedia({
+        video:{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}}});
+      v.getVideoTracks().forEach(t=>{localStream.addTrack(t);camTrack=t});
+      localVideo.srcObject=localStream;localPh.style.display='none';
+    }return localStream;
   }
+  const constraints={};
+  if(want.audio)constraints.audio={echoCancellation:true,noiseSuppression:true};
+  if(want.video)constraints.video={width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}};
+  if(!want.audio && !want.video)constraints.audio=true;
+  localStream=await navigator.mediaDevices.getUserMedia(constraints);
+  if(localStream.getVideoTracks()[0]){
+    camTrack=localStream.getVideoTracks()[0];
+    localVideo.srcObject=localStream;localPh.style.display='none';
+  }
+  return localStream;
 }
 
-function initPeer(){
-  const tryId = (attempt=0)=>{
-    const id = 'crow-'+gen4();
-    const p = new Peer(id,{debug:1});
-    p.on('open',pid=>{
-      peer=p;
-      const code = pid.replace('crow-','');
-      myIdEl.textContent = code;
-      myStatus.textContent='готов · нажми, чтобы скопировать';
-      myIdEl.onclick=()=>{navigator.clipboard.writeText(code);myStatus.textContent='скопировано ✔'};});
-    p.on('error',err=>{
-      if(err.type==='unavailable-id' && attempt<5){p.destroy();tryId(attempt+1);}
-      else{myStatus.textContent='ошибка: '+err.type;setStatus(err.message,'err');}
-    });
-    p.on('call', async call=>{
-      if(!confirm('Входящий звонок. Принять?'))return call.close();
-      if(!localStream) await getMedia();
+function initPeer(attempt=0){
+  const id='crow-'+gen4();
+  const p=new Peer(id,{
+    host:'0.peerjs.com',port:443,secure:true,
+    config:{iceServers:[
+      {urls:'stun:stun.l.google.com:19302'},
+      {urls:'stun:global.stun.twilio.com:3478'}
+    ]},debug:1
+  });
+  p.on('open',pid=>{
+    peer=p;
+    const code=pid.replace('crow-','');
+    myIdEl.textContent=code;
+    myStatus.innerHTML='<span class="pulse"></span>в сети · клик — копировать';
+    myIdEl.onclick=()=>{navigator.clipboard.writeText(code);myStatus.innerHTML='✔ скопировано'};
+    $('callBtn').disabled=false;
+  });
+  p.on('error',e=>{
+    if((e.type==='unavailable-id'||e.type==='network')&&attempt<5){
+      try{p.destroy()}catch{};setTimeout(()=>initPeer(attempt+1),400);
+    }else{
+      myStatus.textContent='ошибка сети';
+      setStatus('Не удалось подключиться: '+e.type+'. Проверь интернет.','err');
+    }
+  });
+  p.on('disconnected',()=>{myStatus.textContent='переподключение…';p.reconnect()});
+  p.on('call',async call=>{
+    try{
+      awaitensureMedia({audio:true,video:false});
       call.answer(localStream);
       bindCall(call);
-    });
-  };
-  tryId();
+      audioOn=true;updateCtrl('mic',true);
+      setStatus('<span class="pulse"></span>В разговоре','live');
+    }catch(err){setStatus('Микрофон недоступен: '+err.message,'err')}
+  });
 }
 
 function bindCall(call){
-  currentCall = call;
-  call.on('stream', rs=>{
-    remoteVideo.srcObject = rs;
-    setStatus('В разговоре','live');
+  currentCall=call;
+  call.on('stream',rs=>{
+    remoteVideo.srcObject=rs;
+    remotePh.style.display='none';
+    setStatus('<span class="pulse"></span>В разговоре','live');
   });
-  call.on('close',()=>{remoteVideo.srcObject=null;setStatus('Звонок завершён');currentCall=null});
+  call.on('close',endCall);
   call.on('error',e=>setStatus('Ошибка: '+e.message,'err'));
 }
 
-$('callBtn').onclick = async ()=>{
-  const code = $('peerId').value.trim();
-  if(!/^\d{4}$/.test(code)) return setStatus('Код должен быть из 4 цифр','err');
-  if(!localStream) await getMedia();
-  setStatus('Звоним '+code+'…');
-  const call = peer.call('crow-'+code, localStream);
-  if(!call) return setStatus('Не удалось дозвониться','err');
-  bindCall(call);
-};
-
-$('endBtn').onclick = ()=>{
-  if(currentCall){currentCall.close();currentCall=null}
+function endCall(){
+  if(currentCall){try{currentCall.close()}catch{}}
+  currentCall=null;
   remoteVideo.srcObject=null;
+  remotePh.style.display='flex';
   setStatus('Звонок завершён');
-};
-
-$('micBtn').onclick = ()=>{
-  if(!localStream)return;
-  const t=localStream.getAudioTracks()[0];if(!t)return;
-  t.enabled=!t.enabled;
-  $('micBtn').classList.toggle('off',!t.enabled);
-  $('micBtn').classList.toggle('on',t.enabled);
-  $('micBtn').textContent = t.enabled?'🎤':'🔇';
-};
-
-$('camBtn').onclick = ()=>{
-  if(!localStream)return;
-  const t=localStream.getVideoTracks()[0];if(!t)return;
-  t.enabled=!t.enabled;
-  $('camBtn').classList.toggle('off',!t.enabled);
-  $('camBtn').classList.toggle('on',t.enabled);
-  $('camBtn').textContent = t.enabled?'📷':'🚫';
-};
-
-$('screenBtn').onclick = async ()=>{
-  if(screenStream){
-    screenStream.getTracks().forEach(t=>t.stop());
-    screenStream=null;await replaceVideoTrack(camTrack);
-    $('screenBtn').classList.remove('on');
-    $('screenBtn').textContent='🖥️';
-    setStatus('Демонстрация выключена','live');
-    return;
-  }
-  try{
-    screenStream = await navigator.mediaDevices.getDisplayMedia({
-      video:{frameRate:{ideal:60,max:60},displaySurface:'monitor'},
-      audio:true
-    });
-    const sTrack = screenStream.getVideoTracks()[0];
-    await replaceVideoTrack(sTrack);
-    localVideo.srcObject = screenStream;
-    sTrack.onended = ()=>$('screenBtn').click();
-    $('screenBtn').classList.add('on');
-    $('screenBtn').textContent='🟢';
-    setStatus('Демонстрация экрана (60fps)','live');
-  }catch(e){setStatus('Демонстрация отменена','err')}
-};
-
-async function replaceVideoTrack(newTrack){
-  if(currentCall && currentCall.peerConnection){
-    const sender = currentCall.peerConnection.getSenders().find(s=>s.track && s.track.kind==='video');
-    if(sender) await sender.replaceTrack(newTrack);
-  }
-  if(!screenStream) localVideo.srcObject = localStream;
 }
 
-(async ()=>{ await getMedia(); initPeer(); })();
+function updateCtrl(kind,on){
+  const map={mic:['micBtn','🎤','🔇'],cam:['camBtn','📷','🚫']};
+  const [id,onIcon,offIcon]=map[kind];
+  const b=$(id);
+  b.classList.toggle('on',on);b.classList.toggle('off',!on);
+  b.textContent=on?onIcon:offIcon;
+}
+
+$('callBtn').onclick=async()=>{
+  const code=$('peerId').value.trim();
+  if(!/^\d{4}$/.test(code))return setStatus('Код должен быть из 4 цифр','err');
+  if(!peer)return setStatus('Сеть ещё не готова','err');
+  try{
+    awaitensureMedia({audio:true,video:false});
+    audioOn=true;updateCtrl('mic',true);
+    setStatus('Подключаемся к '+code+'…');
+    const call=peer.call('crow-'+code,localStream);
+    if(!call)return setStatus('Не удалось подключиться','err');
+    bindCall(call);
+  }catch(e){setStatus('Нет доступа к микрофону: '+e.message,'err')}
+};
+
+$('endBtn').onclick=endCall;
+
+$('micBtn').onclick=async()=>{
+  try{
+    await ensureMedia({audio:true});
+    const t=localStream.getAudioTracks()[0];if(!t)return;
+    t.enabled=!t.enabled;audioOn=t.enabled;updateCtrl('mic',audioOn);
+  }catch(e){setStatus('Микрофон недоступен','err')}
+};
+
+$('camBtn').onclick=async()=>{
+  try{
+    if(!localStream||localStream.getVideoTracks().length===0){
+      await ensureMedia({audio:audioOn,video:true});
+      videoOn=true;updateCtrl('cam',true);
+      if(currentCall)await replaceVideoTrack(camTrack,true);
+      return;
+    }
+    const t=localStream.getVideoTracks()[0];
+    t.enabled=!t.enabled;videoOn=t.enabled;updateCtrl('cam',videoOn);
+    localPh.style.display=videoOn?'none':'flex';
+  }catch(e){setStatus('Камера недоступна','err')}
+};
+
+$('screenBtn').onclick=async()=>{
+  if(screenStream){
+    screenStream.getTracks().forEach(t=>t.stop());screenStream=null;
+    if(camTrack&&currentCall)await replaceVideoTrack(camTrack,false);
+    localVideo.srcObject=localStream;
+    $('screenBtn').classList.remove('on');$('screenBtn').textContent='🖥️';
+    setStatus('Демонстрация выключена');return;
+  }
+  try{
+    screenStream=await navigator.mediaDevices.getDisplayMedia({
+      video:{frameRate:{ideal:60,max:60}},audio:true
+    });
+    const sTrack=screenStream.getVideoTracks()[0];
+    if(currentCall)await replaceVideoTrack(sTrack,true);
+    localVideo.srcObject=screenStream;localPh.style.display='none';
+    sTrack.onended=()=>$('screenBtn').click();
+    $('screenBtn').classList.add('on');$('screenBtn').textContent='🟢';
+    setStatus('<span class="pulse"></span>Демонстрация экрана 60fps','live');
+  }catch{setStatus('Демонстрация отменена')}
+};
+
+async function replaceVideoTrack(track,addIfMissing){
+  if(!currentCall||!currentCall.peerConnection)return;
+  const pc=currentCall.peerConnection;
+  let sender=pc.getSenders().find(s=>s.track&&s.track.kind==='video');
+  if(sender)await sender.replaceTrack(track);
+  else if(addIfMissing)pc.addTrack(track,localStream||new MediaStream([track]));
+}
+
+initPeer();
 </script>
 </body>
 </html>
