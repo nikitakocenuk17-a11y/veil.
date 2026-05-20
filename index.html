@@ -175,7 +175,10 @@ function initPeer(attempt=0){
     host:'0.peerjs.com',port:443,secure:true,
     config:{iceServers:[
       {urls:'stun:stun.l.google.com:19302'},
-      {urls:'stun:global.stun.twilio.com:3478'}
+      {urls:'stun:global.stun.twilio.com:3478'},
+      {urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},
+      {urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},
+      {urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}
     ]},debug:1
   });
   p.on('open',pid=>{
@@ -197,7 +200,7 @@ function initPeer(attempt=0){
   p.on('disconnected',()=>{myStatus.textContent='переподключение…';p.reconnect()});
   p.on('call',async call=>{
     try{
-      awaitensureMedia({audio:true,video:false});
+      await ensureMedia({audio:true,video:false});
       call.answer(localStream);
       bindCall(call);
       audioOn=true;updateCtrl('mic',true);
@@ -238,7 +241,7 @@ $('callBtn').onclick=async()=>{
   if(!/^\d{4}$/.test(code))return setStatus('Код должен быть из 4 цифр','err');
   if(!peer)return setStatus('Сеть ещё не готова','err');
   try{
-    awaitensureMedia({audio:true,video:false});
+    await ensureMedia({audio:true,video:false});
     audioOn=true;updateCtrl('mic',true);
     setStatus('Подключаемся к '+code+'…');
     const call=peer.call('crow-'+code,localStream);
