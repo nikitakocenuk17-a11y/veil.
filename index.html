@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CrowCall — звонки по юзернейму</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Inter',system-ui,sans-serif;
+    min-height:100vh;
+    background:linear-gradient(135deg,#0f0c29,#302b63,#24243e);
+    color:#fff;display:flex;align-items:center;justify-content:center;
+    padding:20px;
+  }
+  .app{
+    width:100%;max-width:1100px;
+    background:rgba(255,255,255,0.06);
+    backdrop-filter:blur(20px);
+    border:1px solid rgba(255,255,255,0.1);
+    border-radius:24px;padding:30px;
+    box-shadow:0 20px 60px rgba(0,0,0,0.4);
+  }
+  h1{
+    font-size:32px;font-weight:700;margin-bottom:6px;
+    background:linear-gradient(90deg,#a78bfa,#f472b6,#60a5fa);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .sub{color:#aaa;margin-bottom:24px;font-size:14px}
+  .panel{
+    display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;
+  }
+  @media(max-width:700px){.panel{grid-template-columns:1fr}}
+  .card{
+    background:rgba(255,255,255,0.04);
+    border:1px solid rgba(255,255,255,0.08);
+    border-radius:16px;padding:18px;
+  }
+  .label{font-size:12px;color:#bbb;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+  .myid{
+    font-size:42px;font-weight:800;letter-spacing:8px;
+    color:#a78bfa;text-align:center;font-family:'Courier New',monospace;
+    user-select:all;cursor:copy;
+  }
+  input{
+    width:100%;background:rgba(0,0,0,0.3);
+    border:1px solid rgba(255,255,255,0.15);
+    color:#fff;padding:14px 16px;border-radius:12px;
+    font-size:18px;letter-spacing:4px;text-align:center;
+    font-family:'Courier New',monospace;
+    outline:none;transition:.2s;
+  }
+  input:focus{border-color:#a78bfa;background:rgba(0,0,0,0.5)}
+  .btn{
+    width:100%;margin-top:10px;padding:14px;
+    border:none;border-radius:12px;font-weight:600;font-size:15px;
+    cursor:pointer;transition:.2s;color:#fff;
+  }
+  .btn-call{background:linear-gradient(90deg,#10b981,#059669)}
+  .btn-call:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(16,185,129,.4)}
+  .btn-end{background:linear-gradient(90deg,#ef4444,#b91c1c)}
+  .btn-end:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(239,68,68,.4)}
+  .videos{
+    display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;
+  }
+  @media(max-width:700px){.videos{grid-template-columns:1fr}}
+  .video-wrap{
+    position:relative;background:#000;border-radius:16px;
+    overflow:hidden;aspect-ratio:16/9;
+    border:1px solid rgba(255,255,255,0.1);
+  }
+  video{width:100%;height:100%;object-fit:cover;background:#000}
+  .video-tag{
+    position:absolute;bottom:10px;left:10px;
+    background:rgba(0,0,0,0.6);padding:4px 10px;border-radius:8px;
+    font-size:12px;
+  }
+  .controls{
+    display:flex;gap:10px;flex-wrap:wrap;justify-content:center;
+  }
+  .ctrl{
+    width:54px;height:54px;border-radius:50%;border:none;
+    background:rgba(255,255,255,0.1);color:#fff;cursor:pointer;
+    font-size:22px;display:flex;align-items:center;justify-content:center;
+    transition:.2s;
+  }
+  .ctrl:hover{background:rgba(255,255,255,0.2);transform:scale(1.05)}
+  .ctrl.off{background:#ef4444}
+  .ctrl.on{background:#10b981}
+  .status{
+    text-align:center;padding:10px;margin-top:10px;
+    font-size:13px;color:#aaa;min-height:20px;
+  }
+  .status.live{color:#10b981}
+  .status.err{color:#ef4444}
+  .footer{text-align:center;color:#666;font-size:12px;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>🐦 CrowCall</h1>
+  <div class="sub">P2P-звонки и демонстрация экрана по4-значному коду</div>
+
+  <div class="panel">
+    <div class="card">
+      <div class="label">Твой код</div>
+      <div class="myid" id="myId">----</div>
+      <div class="footer" id="myStatus">подключение…</div>
+    </div>
+    <div class="card">
+      <div class="label">Позвонить по коду</div>
+      <input id="peerId" maxlength="4" placeholder="0000" autocomplete="off"/>
+      <button class="btn btn-call" id="callBtn">📞 Позвонить</button>
+    </div>
+  </div>
+
+  <div class="videos">
+    <div class="video-wrap">
+      <video id="localVideo" autoplay muted playsinline></video>
+      <div class="video-tag">Ты</div>
+    </div>
+    <div class="video-wrap">
+      <video id="remoteVideo" autoplay playsinline></video>
+      <div class="video-tag">Собеседник</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="ctrl on" id="micBtn" title="Микрофон">🎤</button>
+    <button class="ctrl on" id="camBtn" title="Камера">📷</button>
+    <button class="ctrl" id="screenBtn" title="Демонстрация экрана">🖥️</button>
+    <button class="ctrl off" id="endBtn" title="Завершить">📵</button>
+  </div>
+
+  <div class="status" id="status">Готов к звонку</div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const myIdEl=$('myId'), myStatus=$('myStatus'), statusEl=$('status');
+const localVideo=$('localVideo'), remoteVideo=$('remoteVideo');
+
+let peer, localStream, currentCall, screenStream, camTrack;
+
+function setStatus(t,cls=''){statusEl.textContent=t;statusEl.className='status '+cls}
+function gen4(){return Math.floor(1000+Math.random()*9000).toString()}
+
+async function getMedia(){
+  try{
+    localStream = await navigator.mediaDevices.getUserMedia({
+      video:{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}},
+      audio:{echoCancellation:true,noiseSuppression:true}
+    });
+    localVideo.srcObject = localStream;
+    camTrack = localStream.getVideoTracks()[0];
+  }catch(e){
+    setStatus('Нет доступа к камере/микрофону: '+e.message,'err');
+  }
+}
+
+function initPeer(){
+  const tryId = (attempt=0)=>{
+    const id = 'crow-'+gen4();
+    const p = new Peer(id,{debug:1});
+    p.on('open',pid=>{
+      peer=p;
+      const code = pid.replace('crow-','');
+      myIdEl.textContent = code;
+      myStatus.textContent='готов · нажми, чтобы скопировать';
+      myIdEl.onclick=()=>{navigator.clipboard.writeText(code);myStatus.textContent='скопировано ✔'};});
+    p.on('error',err=>{
+      if(err.type==='unavailable-id' && attempt<5){p.destroy();tryId(attempt+1);}
+      else{myStatus.textContent='ошибка: '+err.type;setStatus(err.message,'err');}
+    });
+    p.on('call', async call=>{
+      if(!confirm('Входящий звонок. Принять?'))return call.close();
+      if(!localStream) await getMedia();
+      call.answer(localStream);
+      bindCall(call);
+    });
+  };
+  tryId();
+}
+
+function bindCall(call){
+  currentCall = call;
+  call.on('stream', rs=>{
+    remoteVideo.srcObject = rs;
+    setStatus('В разговоре','live');
+  });
+  call.on('close',()=>{remoteVideo.srcObject=null;setStatus('Звонок завершён');currentCall=null});
+  call.on('error',e=>setStatus('Ошибка: '+e.message,'err'));
+}
+
+$('callBtn').onclick = async ()=>{
+  const code = $('peerId').value.trim();
+  if(!/^\d{4}$/.test(code)) return setStatus('Код должен быть из 4 цифр','err');
+  if(!localStream) await getMedia();
+  setStatus('Звоним '+code+'…');
+  const call = peer.call('crow-'+code, localStream);
+  if(!call) return setStatus('Не удалось дозвониться','err');
+  bindCall(call);
+};
+
+$('endBtn').onclick = ()=>{
+  if(currentCall){currentCall.close();currentCall=null}
+  remoteVideo.srcObject=null;
+  setStatus('Звонок завершён');
+};
+
+$('micBtn').onclick = ()=>{
+  if(!localStream)return;
+  const t=localStream.getAudioTracks()[0];if(!t)return;
+  t.enabled=!t.enabled;
+  $('micBtn').classList.toggle('off',!t.enabled);
+  $('micBtn').classList.toggle('on',t.enabled);
+  $('micBtn').textContent = t.enabled?'🎤':'🔇';
+};
+
+$('camBtn').onclick = ()=>{
+  if(!localStream)return;
+  const t=localStream.getVideoTracks()[0];if(!t)return;
+  t.enabled=!t.enabled;
+  $('camBtn').classList.toggle('off',!t.enabled);
+  $('camBtn').classList.toggle('on',t.enabled);
+  $('camBtn').textContent = t.enabled?'📷':'🚫';
+};
+
+$('screenBtn').onclick = async ()=>{
+  if(screenStream){
+    screenStream.getTracks().forEach(t=>t.stop());
+    screenStream=null;await replaceVideoTrack(camTrack);
+    $('screenBtn').classList.remove('on');
+    $('screenBtn').textContent='🖥️';
+    setStatus('Демонстрация выключена','live');
+    return;
+  }
+  try{
+    screenStream = await navigator.mediaDevices.getDisplayMedia({
+      video:{frameRate:{ideal:60,max:60},displaySurface:'monitor'},
+      audio:true
+    });
+    const sTrack = screenStream.getVideoTracks()[0];
+    await replaceVideoTrack(sTrack);
+    localVideo.srcObject = screenStream;
+    sTrack.onended = ()=>$('screenBtn').click();
+    $('screenBtn').classList.add('on');
+    $('screenBtn').textContent='🟢';
+    setStatus('Демонстрация экрана (60fps)','live');
+  }catch(e){setStatus('Демонстрация отменена','err')}
+};
+
+async function replaceVideoTrack(newTrack){
+  if(currentCall && currentCall.peerConnection){
+    const sender = currentCall.peerConnection.getSenders().find(s=>s.track && s.track.kind==='video');
+    if(sender) await sender.replaceTrack(newTrack);
+  }
+  if(!screenStream) localVideo.srcObject = localStream;
+}
+
+(async ()=>{ await getMedia(); initPeer(); })();
+</script>
+</body>
+</html>
